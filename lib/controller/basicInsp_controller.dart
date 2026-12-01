@@ -996,7 +996,6 @@ class BasicinspController extends ChangeNotifier {
       }
       await _deleteOldVideo(_capturedVideo, exceptFile: videoFile);
       _capturedVideo = videoFile;
-    } catch (e) {
     } finally {
       isVideoLoading = false;
       notifyListeners();

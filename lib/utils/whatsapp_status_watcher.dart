@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:inspection/apiServices/api_services.dart';
@@ -28,9 +27,13 @@ class WhatsAppStatusWatcher {
       (dotenv.env['SHOW_WHATSAPP_STATUS'] ?? 'true').trim().toLowerCase() !=
       'false';
 
+  /// Jobs that already have a watcher running (one poller per job, not one per tap).
+  static final Set<int> _watching = {};
+
   /// Starts watching in the background; returns immediately.
   static void watch(int jobId, {required bool bodyShopReferral}) {
-    unawaited(_poll(jobId, bodyShopReferral));
+    if (!_watching.add(jobId)) return; // already polling this job
+    unawaited(_poll(jobId, bodyShopReferral).whenComplete(() => _watching.remove(jobId)));
   }
 
   static Future<void> _poll(int jobId, bool expectBodyShop) async {

@@ -111,7 +111,6 @@ class PermissionService {
     _isRequestingPermission = true;
     try {
       status = await permission.request();
-    } catch (e) {
     } finally {
       _isRequestingPermission = false;
     }

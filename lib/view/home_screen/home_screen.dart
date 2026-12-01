@@ -240,7 +240,6 @@ class _HomeScreenState extends State<HomeScreen> {
         inspectionList = pendingInspections;
         jobcardList = activeJobCards;
       });
-    } catch (e) {
     } finally {
       if (mounted) {
         setState(() {
@@ -670,7 +669,9 @@ class _HomeScreenState extends State<HomeScreen> {
           final status =
               int.tryParse(item["jobStatus"]?.toString() ?? "0") ?? 0;
 
-          return [3, 4, 5, 9].contains(status);
+          // Only active job cards. Completed inspections / re-inspections and
+          // "Quotation Requested" (9) live in the History / Quotation tabs.
+          return [3, 4, 5].contains(status);
         })
         .take(5)
         .toList();

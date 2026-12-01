@@ -204,7 +204,7 @@ class CardiagramController extends ChangeNotifier {
       await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
 
       return outputPath;
-    } catch (e, stack) {
+    } catch (e) {
       // As a fallback, try RepaintBoundary if canvas composition failed
       final boundaryPath = await _saveViaRepaintBoundary();
       if (boundaryPath != null) return boundaryPath;

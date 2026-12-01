@@ -30,6 +30,7 @@ import 'package:inspection/view/inspection_screen/reassigned_details_page.dart';
 import 'package:inspection/view/jobcard/component_list.dart';
 import 'package:inspection/view/quotation_screen/quotation_details.dart';
 import 'package:inspection/view/quotation_screen/quotation_screen.dart';
+import 'package:inspection/view/quotation_screen/technician_summary_page.dart';
 import 'package:inspection/view/settings_screen/settings_screen.dart';
 import 'package:inspection/view/authentication_screen/splash_screen/splash_screen.dart';
 import 'package:inspection/view/settings_screen/widgets/profile_screen.dart';
@@ -195,6 +196,20 @@ final GoRouter router = GoRouter(
       name: ' Component List',
       builder: (BuildContext context, GoRouterState state) {
         return ComponentListWidget();
+      },
+    ),
+
+    GoRoute(
+      path: '/techniciansummary',
+      name: 'Technician Summary',
+      builder: (BuildContext context, GoRouterState state) {
+        final extra = state.extra as Map<String, dynamic>? ?? const {};
+        final int jobId = int.tryParse(extra['jobId']?.toString() ?? '') ?? 0;
+        final item = extra['item'];
+        return TechnicianSummaryPage(
+          jobId: jobId,
+          listItem: item is Map ? Map<String, dynamic>.from(item) : null,
+        );
       },
     ),
 

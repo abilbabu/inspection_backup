@@ -145,6 +145,11 @@ class _JobCardDetailsState extends State<JobCardDetails> {
         ? (authCtrl.currentIndex == 1)
         : (authCtrl.currentIndex == 2);
     final bool canPop = Navigator.of(context).canPop();
+    // Opened from the Quotations tab (index 1 exists only for non job-card users).
+    final bool isQuotationTab = !isJobCardDept &&
+        authCtrl.canViewQuotation &&
+        authCtrl.currentIndex == 1 &&
+        !widget.isHistorical;
 
     return Stack(
       children: [
@@ -222,7 +227,8 @@ class _JobCardDetailsState extends State<JobCardDetails> {
                       -1;
                   return Stack(
                     children: [
-                      Column(
+                      SingleChildScrollView(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(height: 20),
@@ -473,7 +479,13 @@ class _JobCardDetailsState extends State<JobCardDetails> {
                               _reinspectionsummarypage(context, controller),
                             ],
                           ],
+                          if (isQuotationTab) ...[
+                            const SizedBox(height: 5),
+                            _technicianSummaryCard(context, jobController),
+                          ],
+                          const SizedBox(height: 20),
                         ],
+                      ),
                       ),
                     ],
                   );
@@ -504,57 +516,110 @@ class _JobCardDetailsState extends State<JobCardDetails> {
     );
   }
 
+  /// Icon for an inspection form card, picked from the form name
+  /// (General / Custom / anything else).
+  IconData _inspectionFormIcon(String formName) {
+    final name = formName.toLowerCase();
+    if (name.contains("custom")) return Icons.tune_rounded;
+    if (name.contains("general")) return Icons.car_repair_rounded;
+    return Icons.assignment_rounded;
+  }
+
+  /// Display name of the inspection form, with a fallback when the API has none.
+  String _formTitle(InspectionsummarypageController controller) {
+    final name = controller.inspectionFormName.trim();
+    return (name.isNotEmpty && name != "No Name") ? name : "Inspection";
+  }
+
+  /// Action card in the same style as the Previous Inspection History card:
+  /// icon tile, bold title, grey subtitle and a chevron. A null [onTap] shows it disabled.
+  Widget _actionCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          color: ColorConstants.whiteColor,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: ColorConstants.dashboardboxShadow,
+          border: Border.all(
+            color: ColorConstants.textBlueColor.withOpacity(0.18),
+            width: 1,
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    ColorConstants.textBlueColor.withOpacity(0.12),
+                    ColorConstants.syanColor.withOpacity(0.18),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: ColorConstants.textBlueColor, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: ApptextstyleConstants.boldText(
+                      fontSize: 14,
+                      color: ColorConstants.blackColor,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: Colors.grey.shade400,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _inspTechnician(
     BuildContext context,
     InspectionsummarypageController controller,
     Map<String, dynamic> item,
   ) {
-    return InkWell(
+    return _actionCard(
+      icon: _inspectionFormIcon(controller.inspectionFormName),
+      title: "${_formTitle(controller)} Details",
+      subtitle: "View inspection form details",
       onTap: () {
         context.push("/inspectiondetails", extra: widget.jobId);
       },
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: ColorConstants.whiteColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ColorConstants.dashboardboxShadow,
-        ),
-        padding: EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                SizedBox(width: 15),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    "assets/image/Car_logo.png",
-                    height: 50,
-                    width: 50,
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      (controller.inspectionFormName.trim().isNotEmpty &&
-                              controller.inspectionFormName != "No Name")
-                          ? "${controller.inspectionFormName} Details"
-                          : "Inspection Form Details",
-                      textAlign: TextAlign.center,
-                      style: ApptextstyleConstants.thinText(
-                        fontSize: 16,
-                        color: ColorConstants.textcolor2,
-                      ).copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -564,8 +629,12 @@ class _JobCardDetailsState extends State<JobCardDetails> {
     Map<String, dynamic> item,
   ) {
     final userDept = context.read<JobcarddetailsController>().userDepartment;
-    return InkWell(
-      onTap: (userDept == 2 || userDept == 5) ? null : () {
+    final canOpen = !(userDept == 2 || userDept == 5);
+    return _actionCard(
+      icon: _inspectionFormIcon(controller.inspectionFormName),
+      title: _formTitle(controller),
+      subtitle: canOpen ? "In progress · tap to continue" : "In progress",
+      onTap: !canOpen ? null : () {
         final rawJobId = item['jobId'];
         final rawInspections = item['inspections'];
         final inspectionTypeid = controller.vimInspectionTypeId;
@@ -594,45 +663,6 @@ class _JobCardDetailsState extends State<JobCardDetails> {
           },
         );
       },
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: ColorConstants.whiteColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ColorConstants.dashboardboxShadow,
-        ),
-        padding: EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                SizedBox(width: 15),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    "assets/image/Car_logo.png",
-                    height: 50,
-                    width: 50,
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      "${controller.inspectionFormName} - In Progress",
-                      textAlign: TextAlign.center,
-                      style: ApptextstyleConstants.thinText(
-                        fontSize: 16,
-                        color: ColorConstants.textcolor2,
-                      ).copyWith(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -640,61 +670,16 @@ class _JobCardDetailsState extends State<JobCardDetails> {
     BuildContext context,
     InspectionsummarypageController controller,
   ) {
-    return InkWell(
+    return _actionCard(
+      icon: _inspectionFormIcon(controller.inspectionFormName),
+      title: _formTitle(controller),
+      subtitle: "View inspection results & findings",
       onTap: () {
         context.go(
           "/inspectionsummarypage",
           extra: {"jobId": widget.jobId, "flag": 1},
         );
       },
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: ColorConstants.whiteColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ColorConstants.dashboardboxShadow,
-        ),
-        padding: EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(width: 15),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    "assets/image/Car_logo.png",
-                    height: 50,
-                    width: 50,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          controller.inspectionFormName,
-                          textAlign: TextAlign.center,
-                          style: ApptextstyleConstants.thinText(
-                            fontSize: 16,
-                            color: ColorConstants.textcolor2,
-                          ).copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -702,117 +687,52 @@ class _JobCardDetailsState extends State<JobCardDetails> {
     BuildContext context,
     InspectionsummarypageController controller,
   ) {
-    return InkWell(
+    return _actionCard(
+      icon: Icons.published_with_changes_rounded,
+      title: "Re-Inspection Summary",
+      subtitle: "View re-checked items & results",
       onTap: () {
         context.go(
           "/inspectionsummarypage",
           extra: {"jobId": widget.jobId, "flag": 2},
         );
       },
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: ColorConstants.whiteColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ColorConstants.dashboardboxShadow,
-        ),
-        padding: EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(width: 15),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    "assets/image/Car_logo.png",
-                    height: 50,
-                    width: 50,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          "Re-Inspection Summary",
-                          textAlign: TextAlign.center,
-                          style: ApptextstyleConstants.thinText(
-                            fontSize: 16,
-                            color: ColorConstants.textcolor2,
-                          ).copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    );
+  }
+
+  /// Quotations tab only: opens the read-only technician summary for this job.
+  Widget _technicianSummaryCard(
+    BuildContext context,
+    JobcarddetailsController jobController,
+  ) {
+    return _actionCard(
+      icon: Icons.engineering_rounded,
+      title: "Technician Summary",
+      subtitle: "Findings, photos & notes for the quotation",
+      onTap: () {
+        final listItem = jobController.jobcardList.firstWhere(
+          (e) => e['jobId'].toString() == widget.jobId.toString(),
+          orElse: () => {},
+        );
+        context.push(
+          '/techniciansummary',
+          extra: {
+            'jobId': widget.jobId,
+            if (listItem.isNotEmpty) 'item': listItem,
+          },
+        );
+      },
     );
   }
 
   Widget _basicInspectionReport(BuildContext context) {
-    return InkWell(
+    return _actionCard(
+      icon: Icons.fact_check_rounded,
+      title: "View Basic Inspections",
+      subtitle: "Vehicle condition checklist & photos",
       onTap: () {
         context.push("/basicInspectionReport", extra: widget.jobId);
       },
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: ColorConstants.whiteColor,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ColorConstants.dashboardboxShadow,
-        ),
-        padding: EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(width: 15),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    "assets/image/Car_logo.png",
-                    height: 50,
-                    width: 50,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          "View Basic Inspections",
-                          textAlign: TextAlign.center,
-                          style: ApptextstyleConstants.italicText(
-                            fontSize: 16,
-                            color: ColorConstants.textcolor2,
-                          ).copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -822,110 +742,201 @@ class _JobCardDetailsState extends State<JobCardDetails> {
     vehicle,
     jobcard,
   ) {
+    String clean(dynamic v) {
+      final s = (v ?? "").toString().trim();
+      return (s.isEmpty || s == "N/A" || s == "null") ? "—" : s;
+    }
+
+    final name = (customer?["custName"] ?? "").toString().trim();
+    final phone =
+        "${customer?["custCountryCode"] ?? ""} ${customer?["custMobile"] ?? ""}"
+            .trim();
+    final initials = name.isEmpty
+        ? "?"
+        : name
+            .split(RegExp(r"\s+"))
+            .where((p) => p.isNotEmpty)
+            .take(2)
+            .map((p) => p[0].toUpperCase())
+            .join();
+    final status = getJobStatusText(jobcard?["jobStatus"]);
+
+    final specs = <(IconData, String, String)>[
+      (Icons.translate_rounded, "Language", clean(customer?["custLanguage"])),
+      (Icons.badge_outlined, "Cust Type", clean(jobController.customerTypeName)),
+      (Icons.build_outlined, "Service", clean(jobController.serviceTypeName)),
+      (Icons.settings_outlined, "Transmission", clean(jobController.transmissionTypeName)),
+      (Icons.local_gas_station_outlined, "Fuel", clean(jobController.fuelTypeName)),
+      (Icons.memory_rounded, "Engine", clean(vehicle?["vEng"])),
+    ];
+
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
         color: ColorConstants.whiteColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: ColorConstants.dashboardboxShadow,
+        border: Border.all(
+          color: ColorConstants.textBlueColor.withOpacity(0.18),
+          width: 1,
+        ),
       ),
-      padding: EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header: avatar, name + phone, status chip
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset(
-                  "assets/image/summary.png",
-                  height: 70,
-                  width: 70,
-                  fit: BoxFit.cover,
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF0066A6), Color(0xFF04DDC0)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                child: Text(
+                  initials,
+                  style: ApptextstyleConstants.boldText(
+                    fontSize: 14,
+                    color: ColorConstants.whiteColor,
+                  ),
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildInfoRow(
-                        "Customer:",
-                        "${customer["custName"] ?? ""} "
-                            "(${customer["custCountryCode"] ?? ""}"
-                            "${customer["custMobile"] ?? ""})",
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? "Customer" : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ApptextstyleConstants.boldText(
+                        fontSize: 14,
+                        color: ColorConstants.blackColor,
                       ),
+                    ),
+                    if (phone.isNotEmpty) ...[
+                      const SizedBox(height: 2),
                       Row(
                         children: [
-                          Expanded(
-                            child: _buildInfoRow(
-                              "Pre lang:",
-                              customer["custLanguage"] ?? "",
-                            ),
-                          ),
-                          SizedBox(width: 5),
-                          Expanded(
-                            child: _buildInfoRow(
-                              "Cust Type:",
-                              jobController.customerTypeName,
+                          Icon(Icons.phone_rounded,
+                              size: 11, color: Colors.grey.shade600),
+                          const SizedBox(width: 3),
+                          Text(
+                            phone,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade600,
                             ),
                           ),
                         ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildInfoRow(
-                              "VIN:",
-                              vehicle["vVinNo"] ?? "",
-                            ),
-                          ),
-                          SizedBox(width: 5),
-                          Expanded(
-                            child: _buildInfoRow(
-                              "Engine:",
-                              vehicle["vEng"] ?? "",
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildInfoRow(
-                              "Transmission:",
-                              jobController.transmissionTypeName,
-                            ),
-                          ),
-                          SizedBox(width: 5),
-                          Expanded(
-                            child: _buildInfoRow(
-                              "Fuel Type:",
-                              jobController.fuelTypeName,
-                            ),
-                          ),
-                        ],
-                      ),
-                      _buildInfoRow(
-                        "Service Type:",
-                        jobController.serviceTypeName,
-                      ),
-                      _buildInfoRow(
-                        "Status:",
-                        getJobStatusText(jobcard["jobStatus"]),
                       ),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Natural width, pushed to the right end by the Expanded name column.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: ColorConstants.textBlueColor.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: ColorConstants.textBlueColor.withOpacity(0.25),
+                    ),
+                  ),
+                  child: Text(
+                    status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: ColorConstants.textBlueColor,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Divider(height: 1, color: Colors.grey.shade200),
+          ),
+          // Details: 3-column grid of label/value pairs
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 8.0;
+              final cellWidth = (constraints.maxWidth - gap * 2) / 3;
+              return Wrap(
+                spacing: gap,
+                runSpacing: 8,
+                children: [
+                  for (final s in specs)
+                    SizedBox(
+                      width: cellWidth,
+                      child: _specCell(s.$1, s.$2, s.$3),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
+    );
+  }
+
+  /// Small icon + label/value pair used in the customer details grid.
+  Widget _specCell(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            color: ColorConstants.textBlueColor.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(icon, size: 13, color: ColorConstants.textBlueColor),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 9, color: Colors.grey.shade600),
+              ),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: ColorConstants.lightblackColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1599,31 +1610,5 @@ void _showInspectionDialog(
         ),
       );
     },
-  );
-}
-
-Widget _buildInfoRow(String label, String value, {TextStyle? valueStyle}) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: RichText(
-      text: TextSpan(
-        text: "$label ",
-        style: ApptextstyleConstants.thinText(
-          fontSize: 10,
-          color: ColorConstants.blackColor,
-        ).copyWith(fontWeight: FontWeight.bold),
-        children: [
-          TextSpan(
-            text: value,
-            style:
-                valueStyle ??
-                ApptextstyleConstants.lightText(
-                  fontSize: 10,
-                  color: ColorConstants.textBlueColor,
-                ),
-          ),
-        ],
-      ),
-    ),
   );
 }

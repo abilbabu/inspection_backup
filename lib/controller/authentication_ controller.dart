@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:inspection/apiServices/api_services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,30 @@ class AuthenticationController with ChangeNotifier {
 
   static const String loginTypeEmail = "EMAIL";
   static const String loginTypeLaabs = "LAABS";
+
+  /// Password is kept encrypted (Android Keystore / iOS Keychain), never in SharedPreferences.
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
+  static const String _passwordKey = "userPassword";
+
+  /// Reads the stored password. Moves a password saved in plain SharedPreferences
+  /// by older app versions into secure storage and deletes the plain copy.
+  Future<String?> _readStoredPassword(SharedPreferences prefs) async {
+    final legacy = prefs.getString(_passwordKey);
+    if (legacy != null) {
+      if (legacy.isNotEmpty) {
+        await _secureStorage.write(key: _passwordKey, value: legacy);
+      }
+      await prefs.remove(_passwordKey);
+    }
+    try {
+      return await _secureStorage.read(key: _passwordKey);
+    } catch (e) {
+      // Keystore can become unreadable (e.g. after restoring a backup); drop the entry.
+      log("Secure storage read failed: $e");
+      await _secureStorage.delete(key: _passwordKey);
+      return null;
+    }
+  }
 
   /// Email login and LAABS ID login have separate passwords; the backend validates
   /// the password that belongs to the selected method only.
@@ -180,7 +205,7 @@ class AuthenticationController with ChangeNotifier {
   Future<void> refreshPermissions() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final password = prefs.getString("userPassword");
+      final password = await _readStoredPassword(prefs);
       // Re-authenticate with the SAME method and identifier the user logged in with,
       // otherwise the stored password would be checked against the other login's password.
       final storedType = prefs.getString("loginType");
@@ -203,6 +228,12 @@ class AuthenticationController with ChangeNotifier {
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         if (body["statusCode"] == 200) {
+          // Keep the fresh login token: logins now expire on the server (and end
+          // when the signing keys change), so the old stored token stops working.
+          final freshToken = body["data"]?["userToken"];
+          if (freshToken is String && freshToken.isNotEmpty) {
+            await prefs.setString("userToken", freshToken);
+          }
           final rawMappings = body["data"]?["userFeaturesMappings"];
           if (rawMappings is List) {
             _userFeaturesMappings = rawMappings
@@ -272,7 +303,8 @@ class AuthenticationController with ChangeNotifier {
         await prefs.setString("userName", userName);
         await prefs.setString("userEmail", userEmail);
         await prefs.setString("userLoginId", userLoginId);
-        await prefs.setString("userPassword", userPassword);
+        await _secureStorage.write(key: _passwordKey, value: userPassword);
+        await prefs.remove(_passwordKey);
         await prefs.setString("loginType", selectedType);
         await prefs.setString("loginIdentifier", identifier);
         await prefs.setString("lastLoginType", selectedType);
@@ -317,6 +349,7 @@ class AuthenticationController with ChangeNotifier {
   Future<void> logout(BuildContext context) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.clear();
+    await _secureStorage.delete(key: _passwordKey);
     // Keep only the preferred login method (not a credential) so the toggle opens on it.
     await prefs.setString("lastLoginType", _loginType);
     emailController.clear();

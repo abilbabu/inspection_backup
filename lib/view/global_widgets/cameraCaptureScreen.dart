@@ -163,7 +163,7 @@ class _CameraCaptureScreenState extends State<CameraCaptureScreen>
           _flashMode = nextMode;
         });
       }
-    } on CameraException catch (e) {
+    } on CameraException {
       try {
         await _controller!.setFlashMode(FlashMode.off);
       } catch (_) {}

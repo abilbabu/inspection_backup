@@ -76,6 +76,9 @@ class _InspectionDetailsState extends State<InspectionDetails> {
   }
 
   void _triggerSearch(String value) {
+    // Enter / search icon right after typing: drop the pending debounced search so the
+    // same search is not sent twice.
+    _debounce?.cancel();
     final name = value.trim();
     if (name.isEmpty) {
       context.read<InspectionDetailsController>().getInspectionTypes();

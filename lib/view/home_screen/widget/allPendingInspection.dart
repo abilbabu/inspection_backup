@@ -156,7 +156,6 @@ class _AllpendinginspectionState extends State<Allpendinginspection> {
           _triggerSearch(searchController.text);
         }
       }
-    } catch (e) {
     } finally {
       if (mounted) {
         setState(() {

@@ -444,7 +444,21 @@ class InspectionTypeDetailsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ApiResponse> getComponentList() async {
+  /// Request already running (shared so the same list is not fetched twice at once,
+  /// e.g. the screen's own call plus loadPage(), or a quick double tap).
+  Future<ApiResponse>? _componentListInFlight;
+
+  Future<ApiResponse> getComponentList() {
+    final pending = _componentListInFlight;
+    if (pending != null) return pending;
+    final request = _loadComponentList().whenComplete(() {
+      _componentListInFlight = null;
+    });
+    _componentListInFlight = request;
+    return request;
+  }
+
+  Future<ApiResponse> _loadComponentList() async {
     if (allTaskComponents.isNotEmpty) {
       return ApiResponse(
         success: true,

@@ -60,9 +60,11 @@ class _TechnicianDashboardState extends State<TechnicianDashboard> {
     _searchController.addListener(() {
       if (_searchDebounce?.isActive ?? false) _searchDebounce!.cancel();
       _searchDebounce = Timer(const Duration(milliseconds: 500), () {
-        if (mounted) {
+        final text = _searchController.text.trim();
+        // The listener also fires on focus / cursor moves; only reload when the text changed.
+        if (mounted && text != _searchText) {
           setState(() {
-            _searchText = _searchController.text.trim();
+            _searchText = text;
           });
           _fetchJobs(refresh: true);
         }
@@ -94,7 +96,9 @@ class _TechnicianDashboardState extends State<TechnicianDashboard> {
         }
       });
     } else {
-      if (!_hasMore || _isMoreLoading) return;
+      // Also skip while the first page is still loading: the scroll listener fires on the
+      // empty/shimmer list and would request the same page again.
+      if (!_hasMore || _isMoreLoading || _isLoading) return;
       setState(() {
         _isMoreLoading = true;
       });

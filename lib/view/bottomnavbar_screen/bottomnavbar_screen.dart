@@ -42,7 +42,7 @@ class _BottomnavbarScreenState extends State<BottomnavbarScreen> {
         if (showQuotation) {
           navItems.add(
             _buildNavItem(
-              Icons.request_quote_rounded,
+              Icons.receipt_long_rounded,
               1,
               controller.currentIndex,
             ),

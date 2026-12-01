@@ -231,7 +231,6 @@ class _BasicinspScreenState extends State<BasicinspScreen>
       if (_inspController != null) {
         await _inspController!.loadDraftMediaForCurrentStep();
       }
-    } catch (e) {
     } finally {
       if (mounted) {
         setState(() {
