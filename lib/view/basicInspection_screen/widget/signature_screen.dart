@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inspection/controller/authentication_%20controller.dart';
 import 'package:http/http.dart' as http;
 import 'package:inspection/apiServices/api_services.dart';
 import 'package:inspection/controller/basicInsp_controller.dart';
@@ -611,10 +612,17 @@ class _SignatureScreenState extends State<SignatureScreen> {
                                                 ),
                                                 duration: BodyShopReferralHelper.submittedToastDuration,
                                               );
-                                              context.go(
-                                                '/jobcarddetails',
-                                                extra: targetJobId,
-                                              );
+                                              // Service Advisor's part ends at Jobcard Open: back to the
+                                              // dashboard (Job Controller / Admin pick the form and technician).
+                                              // Admin and others continue on the job card to the next stage.
+                                              if (context.read<AuthenticationController>().isServiceAdvisor) {
+                                                context.go('/home');
+                                              } else {
+                                                context.go(
+                                                  '/jobcarddetails',
+                                                  extra: targetJobId,
+                                                );
+                                              }
                                               _clearAllData(context);
                                             } catch (e) {
                                               if (mounted) {

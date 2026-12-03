@@ -1439,7 +1439,7 @@ class _BasicinspScreenState extends State<BasicinspScreen>
       onTap: () async {
         _notesFocusNode.unfocus();
         if (isVideoLoading) {
-          final res = await VideoRecaptureWarningDialog.show(
+          await VideoRecaptureWarningDialog.show(
             context,
             title: "Video is Processing",
             bannerText: "Video operation is in progress",

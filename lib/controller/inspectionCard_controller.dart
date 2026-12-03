@@ -663,8 +663,6 @@ class InspectioncardController extends ChangeNotifier {
     );
     isLoading = true;
     notifyListeners();
-    final willCompleteAll =
-        (formController.savedTasks + 1) == formController.totalTasks;
     final int status = isReInspection ? 11 : 5;
     final ApiResponse response = await saveSingleInspectionTask(
       status: status,

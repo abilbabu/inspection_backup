@@ -187,7 +187,11 @@ final GoRouter router = GoRouter(
         final extra = state.extra as Map<String, dynamic>;
         final int jobId = extra['jobId'];
         final int flag = extra['flag'] ?? 0; // default to home
-        return InspectionSummaryPage(jobId: jobId, flag: flag);
+        return InspectionSummaryPage(
+          jobId: jobId,
+          flag: flag,
+          fromSubmission: extra['fromSubmission'] == true,
+        );
       },
     ),
 

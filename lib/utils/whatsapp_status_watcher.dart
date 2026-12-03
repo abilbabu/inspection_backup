@@ -206,17 +206,4 @@ class WhatsAppStatusWatcher {
         );
     }
   }
-
-  /// Compact form for the debug log (no phone numbers).
-  static Map<String, dynamic> _summary(Map<String, dynamic> data) {
-    String? s(dynamic row) =>
-        row is Map && row['requested'] == true ? "${row['status']}${row['errorCode'] == null ? '' : ' ${row['errorCode']}'}" : null;
-    final c = data['customer'];
-    return {
-      "customerLink": s(c is Map ? c['link'] : null),
-      "customerPdf": s(c is Map ? c['pdf'] : null),
-      "bodyShop": s(data),
-      "whatsappEnabled": data['whatsappEnabled'],
-    };
-  }
 }

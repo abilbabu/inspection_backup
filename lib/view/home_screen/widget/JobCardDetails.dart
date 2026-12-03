@@ -218,7 +218,6 @@ class _JobCardDetailsState extends State<JobCardDetails> {
                     );
                   }
                   final data = jobController.jobCardData!;
-                  final userDepartment = jobController.userDepartment!;
                   final jobcard = data["jobcard"];
                   final customer = jobcard?["customer"];
                   final vehicle = jobcard?["vehicle"];

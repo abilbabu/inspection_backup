@@ -76,10 +76,15 @@ class InspectionItem {
 class InspectionSummaryPage extends StatefulWidget {
   final int jobId;
   final int flag; // 0 = home, 1 = job details
+  /// Opened right after submitting an inspection / re-inspection: leaving the
+  /// page always returns to the dashboard (Inspection Completed,
+  /// Re-Inspection Requested, Re-Inspection Completed).
+  final bool fromSubmission;
   const InspectionSummaryPage({
     super.key,
     required this.jobId,
     required this.flag,
+    this.fromSubmission = false,
   });
 
   @override
@@ -118,7 +123,7 @@ class InspectionSummaryPageState extends State<InspectionSummaryPage> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        if (widget.flag == 1 || widget.flag == 2) {
+        if (!widget.fromSubmission && (widget.flag == 1 || widget.flag == 2)) {
           context.go("/jobcarddetails", extra: widget.jobId);
         } else {
           context.go("/home", extra: widget.jobId);
@@ -129,7 +134,7 @@ class InspectionSummaryPageState extends State<InspectionSummaryPage> {
         appBar: CustomAppBar(
           title: widget.flag == 2 ? 'Re-Inspection Summary' : 'Inspection Summary',
           onBackPress: () {
-            if (widget.flag == 1 || widget.flag == 2) {
+            if (!widget.fromSubmission && (widget.flag == 1 || widget.flag == 2)) {
               context.go("/jobcarddetails", extra: widget.jobId);
             } else {
               context.go("/home", extra: widget.jobId);
@@ -370,7 +375,7 @@ class InspectionSummaryPageState extends State<InspectionSummaryPage> {
                               textColor: ColorConstants.whiteColor,
                               textSize: 16,
                               onPressed: () {
-                                if (widget.flag == 1 || widget.flag == 2) {
+                                if (!widget.fromSubmission && (widget.flag == 1 || widget.flag == 2)) {
                                   context.go(
                                     "/jobcarddetails",
                                     extra: widget.jobId,

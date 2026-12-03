@@ -27,11 +27,10 @@ class MediaCompressionHelper {
 
       if (result != null) {
         final compressedFile = File(result.path);
-        final origSize = await originalFile.length();
-        final compSize = await compressedFile.length();
-        return compressedFile;
+        if (await compressedFile.exists()) return compressedFile;
       }
-    } catch (e) {
+    } catch (_) {
+      // Compression failed: fall back to the original file.
     }
     return originalFile;
   }
@@ -50,11 +49,10 @@ class MediaCompressionHelper {
 
       if (mediaInfo != null && mediaInfo.file != null) {
         final compressedFile = mediaInfo.file!;
-        final origSize = await originalFile.length();
-        final compSize = await compressedFile.length();
-        return compressedFile;
+        if (await compressedFile.exists()) return compressedFile;
       }
-    } catch (e) {
+    } catch (_) {
+      // Compression failed: fall back to the original file.
     }
     return originalFile;
   }

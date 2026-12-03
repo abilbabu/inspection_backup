@@ -253,7 +253,9 @@ class _InspectionDetailsState extends State<InspectionDetails> {
                             padding: const EdgeInsets.all(8.0),
                             child: CustomButtonTwo(
                               text: " + CUSTOM INSPECTION",
-                              onPressed: (authCtrl.isSupervisor || authCtrl.isJobController || authCtrl.isAdmin)
+                              // Admin may perform the inspection itself (same as the
+                              // predefined form path); Supervisor / Job Controller may not.
+                              onPressed: (authCtrl.isSupervisor || authCtrl.isJobController)
                                   ? null
                                   : () {
                                       context.push(

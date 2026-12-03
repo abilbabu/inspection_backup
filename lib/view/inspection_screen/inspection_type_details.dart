@@ -1653,7 +1653,8 @@ class _InspectionTypeDetailspageState extends State<InspectionTypeDetailspage> {
                               "/inspectionsummarypage",
                               extra: {
                                 "jobId": widget.jobId,
-                                "flag": (isCustom || widget.inspectionTypeId != 2) ? 0 : 2
+                                "flag": (isCustom || widget.inspectionTypeId != 2) ? 0 : 2,
+                                "fromSubmission": true,
                               },
                             );
                           } else {

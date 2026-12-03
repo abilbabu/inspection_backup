@@ -2250,7 +2250,7 @@ class _ReassignedDetailsPageState extends State<ReassignedDetailsPage> {
         CustomToast.showSuccess(context, "Re-inspection report submitted successfully");
         context.go(
           "/inspectionsummarypage",
-          extra: {"jobId": widget.jobId, "flag": 2},
+          extra: {"jobId": widget.jobId, "flag": 2, "fromSubmission": true},
         );
       } else {
         CustomToast.showError(context, "Failed to submit re-inspection report");
@@ -2391,9 +2391,20 @@ class _ReassignedDetailsPageState extends State<ReassignedDetailsPage> {
                                 formMasterId: parentContext.read<InspectionsummarypageController>().vimIfMasterId,
                                 status: 18,
                               );
+                              if (!mounted) return;
                               if (success) {
                                 CustomToast.showSuccess(parentContext, "Technician Assigned for Re-Inspection");
-                                parentContext.go("/home");
+                                if (parentContext.read<AuthenticationController>().isAdmin) {
+                                  // Admin continues in the workflow: reload so the page
+                                  // switches to Re-Inspection Assigned (perform / reassign).
+                                  await parentContext
+                                      .read<JobcarddetailsController>()
+                                      .postJobCardDetails(widget.jobId, forceRefresh: true);
+                                  if (!mounted) return;
+                                  await loadData();
+                                } else {
+                                  parentContext.go("/home");
+                                }
                               } else {
                                 CustomToast.showError(parentContext, "Technician Assignment Failed");
                               }

@@ -234,11 +234,11 @@ class _vehicleSummaryWidgetState extends State<VehicleSummaryWidget> {
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(),
                                             onPressed: () async {
-                                              final scaffold = ScaffoldMessenger.of(context);
                                               final success = await context.read<BasicInspectionReportController>().saveCustomerComplaint(
                                                 widget.jobId!,
                                                 additionalCommentsController.text.trim(),
                                               );
+                                              if (!mounted) return;
                                               if (success) {
                                                 context.read<JobcarddetailsController>().postJobCardDetails(widget.jobId!);
                                                 CustomToast.showSuccess(context, "Complaint updated successfully");

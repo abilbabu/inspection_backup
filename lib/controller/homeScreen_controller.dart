@@ -22,24 +22,8 @@ class HomescreenController with ChangeNotifier {
     if (upper.contains("JOBCARD OPEN") || upper == "OPEN") {
       return "3";
     }
-    if (upper.contains("INSPECTION ASSIGNED")) {
-      return "4";
-    }
-    if (upper.contains("INSPECTION IN PROGRESS")) {
-      return "5";
-    }
-    if (upper.contains("INSPECTION COMPLETED")) {
-      return "6";
-    }
-    if (upper.contains("REPORT VERIFICATION IN PROGRESS") || upper.contains("REPORT VERIFICATION IN-PROGRESS")) {
-      return "7";
-    }
-    if (upper.contains("REPORT WAITING FOR APPROVAL")) {
-      return "8";
-    }
-    if (upper.contains("QUOTATION REQUESTED")) {
-      return "9";
-    }
+    // Re-inspection statuses must be matched before the plain inspection ones:
+    // "RE INSPECTION IN PROGRESS" also contains "INSPECTION IN PROGRESS", etc.
     if (upper.contains("RE INSPECTION APPROVED") || upper.contains("RE-INSPECTION APPROVED")) {
       return "10";
     }
@@ -63,6 +47,24 @@ class HomescreenController with ChangeNotifier {
     }
     if (upper.contains("RE INSPECTION ASSIGNED") || upper.contains("RE-INSPECTION ASSIGNED")) {
       return "18";
+    }
+    if (upper.contains("INSPECTION ASSIGNED")) {
+      return "4";
+    }
+    if (upper.contains("INSPECTION IN PROGRESS")) {
+      return "5";
+    }
+    if (upper.contains("INSPECTION COMPLETED")) {
+      return "6";
+    }
+    if (upper.contains("REPORT VERIFICATION IN PROGRESS") || upper.contains("REPORT VERIFICATION IN-PROGRESS")) {
+      return "7";
+    }
+    if (upper.contains("REPORT WAITING FOR APPROVAL")) {
+      return "8";
+    }
+    if (upper.contains("QUOTATION REQUESTED")) {
+      return "9";
     }
     if (upper.contains("QUOTATION VERIFICATION IN PROGRESS")) {
       return "19";
